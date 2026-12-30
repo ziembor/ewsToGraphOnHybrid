@@ -5,7 +5,7 @@ Sources checked: 2026-12-29. Check for a newer SU before the maintenance window.
 - **Start:** Exchange SE RTM (15.02.2562.x), dedicated hybrid app in place, EWS in EXO allowed by exception.
 - **Phase A (steps 1-3):** update and verify hybrid over Microsoft Graph (already enabled), on SE RTM (**15.02.2562.57** or newer).
 - **Phase B (steps 4-7):** SE CU1 + Dec26SU (**15.02.2956.6** or later).
-- **Phase C (steps 8-9):** remove the EWS exception, only after CU1 is done and validated.
+- **Phase C (steps 8-9):** remove the EWS exception, normally after CU1 is done and validated. If CU1 is not finished by February 15, 2027, use the fallback in step 8.
 - **Deadline:** EWS in Exchange Online is permanently shut down on April 1, 2027. On-premises EWS stays.
 
 Where to run commands: **[EMS]** elevated Exchange Management Shell, **[EXO]** Exchange Online PowerShell. Replace values in `<...>`.
@@ -395,6 +395,28 @@ Get-ExchangeServer | Format-List Name,MitigationsEnabled,MitigationsApplied,Miti
 Without EM Service, use [EOMT](https://aka.ms/UnifiedEOMT): `.\EOMT.ps1 -CVE "CVE-2026-145693"`. Side effects: OWA calendar printing doesn't work, and inline images and published calendars may fail.
 
 ## 8. Remove EWS (after CU1 and 1–2 weeks of stable operation)
+
+### February fallback: CU1 is late
+
+Waiting for CU1 is a precaution, not a technical requirement: SE RTM from 15.02.2562.57 already supports Graph. If CU1 is not on all members by **February 15, 2027**, remove EWS on RTM instead of waiting. That leaves time to find hidden dependencies while EWS can still be turned back on. The dates are planning targets; only April 1, 2027 is Microsoft's.
+
+Conditions:
+
+- [ ] All Mailbox servers are on 15.02.2562.57 or newer, with the latest RTM SU
+- [ ] All tests in step 3 pass, including Graph traffic in the proxy log for every DAG member
+- [ ] Hybrid over Graph has been stable for 1-2 weeks
+- [ ] The archive query below returns no mailboxes
+
+Use the commands below, but in this order, because the allow-list change is easier to undo:
+
+1. Remove the hybrid app's AppID from `EwsAllowedAppIDs`. Keep a copy of the previous list.
+2. Wait at least 24 hours for the change to apply, then repeat the step 3 tests and run normally for a week.
+3. If something fails, put the AppID back (step 1 commands, up to 24 hours to apply), find what still uses EWS, and fix it.
+4. If all is well, remove the EWS permission from the app. Aim to finish by mid-March 2027.
+
+CU1 is still needed afterwards: Microsoft says hybrid organizations should run the latest CU to be supported. Repeat the step 3 tests after CU1. From April 1, 2027, rolling back to EWS is no longer possible.
+
+### Standard removal
 
 This environment has no cloud archives, so the hybrid app can go Graph-only. **[EMS]** Confirm just before removing the permission; the result should be empty:
 
