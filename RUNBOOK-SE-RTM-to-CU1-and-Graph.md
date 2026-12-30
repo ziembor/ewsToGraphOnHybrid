@@ -21,6 +21,22 @@ Where to run commands: **[EMS]** elevated Exchange Management Shell, **[EXO]** E
 | How do servers reach the internet? | **Answered: through an HTTPS proxy.** Direct port tests don't apply; use the proxy setup in step 2. |
 | Does AD use split permissions? | `PrepareAD` must be run separately. |
 
+## Check the current state
+
+Read-only scripts in [verify](verify/). Each one lists its checks and ends with possible next steps. Copy the whole folder, because all scripts use `Common.ps1`.
+
+| Script | Where to run | Checks |
+|---|---|---|
+| `1-Test-ExchangeServers.ps1` | [EMS], once | Builds, maintenance state, DAG health, OWA mitigation |
+| `2-Test-Proxy.ps1` | [EMS], locally on **every** Mailbox server | Proxy settings, Microsoft endpoints through the proxy |
+| `3-Test-HybridGraph.ps1` | [EMS], once | Overrides, hybrid AppID, Auth Certificate, cloud archives |
+| `4-Test-ExchangeOnlineEws.ps1` | [EXO] | EWS switch, AppID allow list |
+| `5-Test-EntraHybridApp.ps1` | Microsoft Graph PowerShell | Permissions, consent, certificates, sign-ins |
+
+Script 3 shows the AppID that scripts 4 and 5 need. If Windows blocks the copied files, run `Unblock-File .\verify\*.ps1`. The scripts can't check free/busy accuracy or the proxy log; do those by hand (step 3).
+
+Rerun them after each phase: before the first change, after every SU or CU, and before and after removing EWS.
+
 ## 1. Secure the EWS exception (now, regardless of the upgrade)
 
 **[EMS]** The hybrid app's AppID is `ApplicationIdentifier` on the EvoSTS object:
